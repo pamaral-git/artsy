@@ -1010,6 +1010,38 @@
       text-underline-offset: 4px;
     }
 
+    .transcript-panel {
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      background: var(--bg-elevated);
+      padding: 0.75rem 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      max-width: 100%;
+      min-width: 0;
+    }
+
+    .transcript-panel-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .transcript-body {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      line-height: 1.55;
+      color: var(--text-secondary);
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 320px;
+      overflow-y: auto;
+      margin: 0;
+    }
+
     .poem-reading-section { display: flex; flex-direction: column; gap: 0.5rem; max-width: 100%; min-width: 0; }
 
     .poem-toolbar {
@@ -1520,6 +1552,15 @@
     .social-platform-badge.is-facebook { color: var(--accent-gold); border-color: var(--accent-gold-border); }
 
     .social-card-title { font-family: var(--font-serif); font-size: 1.55rem; font-weight: 500; line-height: 1.25; }
+    .social-card-thumb {
+      display: block;
+      max-width: 100%;
+      max-height: 180px;
+      margin: 0.6rem 0 0.25rem;
+      border-radius: 8px;
+      border: 1px solid var(--border-subtle);
+      object-fit: cover;
+    }
     .social-card-verse {
       font-family: var(--font-serif);
       font-size: 1.25rem;
@@ -2268,6 +2309,14 @@
           <span class="media-source-tag" id="mediaSourceTag">Spoken-Word Recording</span>
           <div class="media-links-group" id="mediaLinksGroup"></div>
         </div>
+        <div class="transcript-panel" id="transcriptPanel" style="display:none;">
+          <div class="transcript-panel-head">
+            <span class="media-source-tag" id="transcriptPanelLabel">YouTube Transcript (keyless)</span>
+            <button type="button" class="quiet-btn" id="closeTranscriptBtn">Close</button>
+          </div>
+          <div class="media-source-tag" id="transcriptStatus" style="display:none;"></div>
+          <div class="transcript-body" id="transcriptBody"></div>
+        </div>
 
         <section class="poem-reading-section" aria-label="Poem text">
           <div class="poem-toolbar">
@@ -2385,7 +2434,7 @@
           <div class="analysis-panel-header" style="border-bottom:0;padding-bottom:0;">
             <div>
               <h2 class="shows-headline">Social Media</h2>
-              <p class="shows-subtitle">Feed from <a href="https://www.instagram.com/opoemaensinaacair" target="_blank" rel="noopener noreferrer">@opoemaensinaacair &nearr;</a> &amp; <a href="https://havingapoemwithyou.tumblr.com" target="_blank" rel="noopener noreferrer">@havingapoemwithyou &nearr;</a>.</p>
+              <p class="shows-subtitle">Feed from <a href="https://www.facebook.com/o.poema.ensina.a.cair" target="_blank" rel="noopener noreferrer">@o.poema.ensina.a.cair (FB) &nearr;</a>, <a href="https://www.instagram.com/opoemaensinaacair" target="_blank" rel="noopener noreferrer">@opoemaensinaacair &nearr;</a> &amp; <a href="https://havingapoemwithyou.tumblr.com" target="_blank" rel="noopener noreferrer">@havingapoemwithyou &nearr;</a>.</p>
             </div>
             <button type="button" class="quiet-btn is-gold" id="toggleAddSocialFeedBtn">+ Add Feed / Page</button>
           </div>
@@ -2445,6 +2494,8 @@
             <span id="socialResultCount">108 entries</span>
             <div class="social-footer-actions">
               <span id="socialActiveTagNote"></span>
+              <span class="media-source-tag" id="socialSyncStatus"></span>
+              <button type="button" class="quiet-btn is-gold" id="syncSocialLiveBtn">Sync Latest (Live)</button>
               <button type="button" class="quiet-btn is-gold" id="socialLoadMoreChannelBtn">+ Load More from Channel</button>
             </div>
           </div>
@@ -2655,6 +2706,33 @@
               </div>
               <div id="pipeTtsAudioWrap"></div>
             </div>
+
+            <!-- Step 4: STT / ASR via keyless Hugging Face backend -->
+            <div class="mcp-card">
+              <div class="mcp-card-head">
+                <span class="mcp-name">4. Speech ◦ STT Backend</span>
+                <span class="meta-tag-pill">ASR · Hugging Face</span>
+              </div>
+              <p class="marginalia-copy">Transcribe an audio file with a keyless Hugging Face ASR backend (no API key). Diarization models label each speaker; the voice-isolator option cleans the audio first.</p>
+              <select id="pipeSttModelSelect" class="field-control">
+                <option value="moondream/parakeet-redux" selected>moondream/parakeet-redux (default)</option>
+                <option value="desert-ant-labs/voz">desert-ant-labs/voz (smallest)</option>
+                <option value="hf-audio/MOSS-Transcribe-Diarize-HF">hf-audio/MOSS-Transcribe-Diarize-HF (largest · diarization)</option>
+                <option value="desertant/who">desertant/who (smallest · diarization)</option>
+              </select>
+              <label class="field-label" for="pipeSttEnhance" style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;">
+                <input type="checkbox" id="pipeSttEnhance"> Speech enhancement first (inworld/voice-isolator)
+              </label>
+              <input type="file" id="pipeSttFile" accept="audio/*" class="field-control">
+              <div class="model-progress-wrap" id="sttProgressWrap">
+                <div class="model-progress-track"><div class="model-progress-fill" id="sttProgressFill"></div></div>
+                <span class="media-source-tag" id="sttProgressText"></span>
+              </div>
+              <div class="form-actions-row">
+                <button type="button" class="primary-gold-btn" id="pipeSttRunBtn">Transcribe Audio</button>
+              </div>
+              <pre class="mcp-output-pre" id="pipeSttOut" style="display:none;"></pre>
+            </div>
           </div>
         </div>
       </section>
@@ -2800,6 +2878,9 @@
       const STORAGE_KEY_CUSTOM_WORKS = "artsy_custom_works_v1";
       const STORAGE_KEY_BIBLIO = "artsy_biblio_cache_v1";
       const STORAGE_KEY_CUSTOM_SOCIAL = "artsy_custom_social_v1";
+      const STORAGE_KEY_SOCIAL_OCR = "artsy_social_ocr_v1";
+      const STORAGE_KEY_SOCIAL_SYNC = "artsy_social_sync_v1";
+      const STORAGE_KEY_YT_TRANSCRIPTS = "artsy_yt_transcripts_v1";
       const SOCIAL_PAGE_SIZE = 24;
 
       const CONNECTOR_META = {
@@ -2880,6 +2961,9 @@
         analyses: {},
         customWorks: [],
         customSocialFeeds: [], // [{ slug, name, url, lang, items: [...] }]
+        socialOcr: {}, // { [postId]: { text, model, at, imageUrl } }
+        lastSocialSync: null, // ISO string of the user's current date-time at last live sync
+        ytTranscripts: {}, // { [videoId]: { text, lang, asr, at } }
         dailyCache: {},
         biblioCache: {},
         lastDiscovered: [],
@@ -2967,9 +3051,29 @@
         return itemLang === state.langFilter;
       }
 
+      // User's current date-time, used to timestamp live syncs and to only
+      // surface social posts that exist as of "now" (never future-dated).
+      function getDateTime() {
+        const d = new Date();
+        return {
+          now: d.getTime(),
+          iso: d.toISOString(),
+          date: d.toISOString().slice(0, 10),
+          locale: d.toLocaleString(),
+        };
+      }
+
+      function persistSocialOcr() {
+        writeStorage(STORAGE_KEY_SOCIAL_OCR, state.socialOcr);
+      }
+
       function getAllSocialPoems() {
+        const nowMs = getDateTime().now;
         const extra = state.customSocialFeeds.flatMap((f) => Array.isArray(f.items) ? f.items : []);
-        return [...extra, ...SOCIAL_POEMS];
+        return [...extra, ...SOCIAL_POEMS].filter((p) => {
+          const t = Date.parse(p.date || "");
+          return !Number.isFinite(t) || t <= nowMs;
+        });
       }
 
       function getStreamShowWorks() {
@@ -3154,6 +3258,12 @@
       if (Array.isArray(storedCustom)) state.customWorks = storedCustom;
       const storedCustomSocial = readStorage(STORAGE_KEY_CUSTOM_SOCIAL, []);
       if (Array.isArray(storedCustomSocial)) state.customSocialFeeds = storedCustomSocial;
+      const storedSocialOcr = readStorage(STORAGE_KEY_SOCIAL_OCR, {});
+      if (storedSocialOcr && typeof storedSocialOcr === "object") state.socialOcr = storedSocialOcr;
+      const storedSocialSync = readStorage(STORAGE_KEY_SOCIAL_SYNC, null);
+      if (typeof storedSocialSync === "string") state.lastSocialSync = storedSocialSync;
+      const storedYtTranscripts = readStorage(STORAGE_KEY_YT_TRANSCRIPTS, {});
+      if (storedYtTranscripts && typeof storedYtTranscripts === "object") state.ytTranscripts = storedYtTranscripts;
       const storedDaily = readStorage(STORAGE_KEY_DAILY, {});
       if (storedDaily && typeof storedDaily === "object") state.dailyCache = storedDaily;
       const storedBiblio = readStorage(STORAGE_KEY_BIBLIO, {});
@@ -3338,6 +3448,330 @@
           } catch {}
         }
         throw new Error("Piped direct stream unavailable");
+      }
+
+      // -----------------------------------------------------------------------
+      // Keyless YouTube Transcript (timedtext API via keyless extractors)
+      // -----------------------------------------------------------------------
+      async function keylessRawTextFetch(targetUrl) {
+        const safe = safeExternalUrl(targetUrl);
+        if (safe === "#") throw new Error("Enter a valid https:// URL.");
+
+        try {
+          const r = await fetch("https://r.jina.ai/" + safe, { headers: { "Accept": "text/plain" } });
+          if (r.ok) {
+            const txt = await r.text();
+            if (txt && txt.trim().length > 0) return txt;
+          }
+        } catch {}
+
+        const r = await fetch("https://api.tavily.com/extract", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-Tavily-Access-Mode": "keyless" },
+          body: JSON.stringify({ urls: [safe] }),
+        });
+        const j = await r.json();
+        if (!r.ok) throw new Error(j.detail || j.error || ("HTTP " + r.status));
+        const raw = (j.results && j.results[0]?.raw_content) || "";
+        if (!raw) throw new Error("Empty extract response.");
+        return raw;
+      }
+
+      const XML_NAMED_ENTITIES = {
+        quot: '"', apos: "'", lt: "<", gt: ">", amp: "&", nbsp: " ",
+        aacute: "á", eacute: "é", iacute: "í", oacute: "ó", uacute: "ú",
+        agrave: "à", egrave: "è", igrave: "ì", ograve: "ò", ugrave: "ù",
+        acirc: "â", ecirc: "ê", icirc: "î", ocirc: "ô", ucirc: "û",
+        atilde: "ã", otilde: "õ", ntilde: "ñ", ccedil: "ç",
+        Aacute: "Á", Eacute: "É", Iacute: "Í", Oacute: "Ó", Uacute: "Ú",
+        Agrave: "À", Egrave: "È", Igrave: "Ì", Ograve: "Ò", Ugrave: "Ù",
+        Acirc: "Â", Ecirc: "Ê", Icirc: "Î", Ocirc: "Ô", Ucirc: "Û",
+        Atilde: "Ã", Otilde: "Õ", Ntilde: "Ñ", Ccedil: "Ç",
+        uuml: "ü", Uuml: "Ü", ouml: "ö", Ouml: "Ö", auml: "ä", Auml: "Ä",
+        szlig: "ß", copy: "©", hellip: "…", mdash: "—", ndash: "–",
+        laquo: "«", raquo: "»", lsquo: "‘", rsquo: "’", ldquo: "“", rdquo: "”",
+      };
+
+      function decodeXmlEntities(s) {
+        return String(s)
+          .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+          .replace(/&#x([0-9a-fA-F]+);/g, (_, n) => String.fromCodePoint(parseInt(n, 16)))
+          .replace(/&([a-zA-Z]+);/g, (all, name) => (name in XML_NAMED_ENTITIES ? XML_NAMED_ENTITIES[name] : all));
+      }
+
+      // Parses both YouTube timedtext XML (<text> cues) and WebVTT captions.
+      function parseCaptionText(raw) {
+        if (!raw) return "";
+        if (/-->/.test(raw) || /^\s*WEBVTT/m.test(raw)) {
+          const lines = [];
+          for (const rawLine of raw.split(/\r?\n/)) {
+            const t = rawLine.trim();
+            if (!t || /^WEBVTT/.test(t) || /^NOTE/.test(t) || t.includes("-->") || /^\d+$/.test(t)) continue;
+            const clean = decodeXmlEntities(t).replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+            if (clean) lines.push(clean);
+          }
+          return lines.join("\n");
+        }
+        const lines = [];
+        const re = /<text\b[^>]*>([\s\S]*?)<\/text>/g;
+        let m;
+        while ((m = re.exec(raw)) !== null) {
+          const line = decodeXmlEntities(m[1]).replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+          if (line) lines.push(line);
+        }
+        return lines.join("\n");
+      }
+
+      // Keyless caption route 1: public Invidious instances expose
+      // /api/v1/captions/<id> with CORS enabled and no key required.
+      const INVIDIOUS_HOSTS = [
+        "https://inv.nadeko.net",
+        "https://invidious.nerdvpn.de",
+        "https://iv.melmac.space",
+        "https://invidious.f5.si",
+        "https://yt.artemislena.eu",
+        "https://invidious.jing.rocks",
+      ];
+
+      async function fetchInvidiousTranscript(videoId) {
+        const vid = encodeURIComponent(videoId);
+        const pref = ["pt", "en"];
+        for (const host of INVIDIOUS_HOSTS) {
+          try {
+            const r = await fetch(host + "/api/v1/captions/" + vid, { headers: { "Accept": "application/json" } });
+            if (!r.ok) continue;
+            const tracks = await r.json();
+            if (!Array.isArray(tracks) || !tracks.length) continue;
+            const manual = tracks.filter((t) => t.kind !== "asr" && !/auto/i.test(t.label || ""));
+            const pool = manual.length ? manual : tracks;
+            const chosen = pool.find((t) => pref.some((p) => String(t.language_code || "").indexOf(p) === 0)) || pool[0];
+            let url = chosen.url || "";
+            if (!url) continue;
+            if (url.indexOf("http") !== 0) url = host + (url.indexOf("/") === 0 ? url : "/" + url);
+            const cr = await fetch(safeExternalUrl(url));
+            if (!cr.ok) continue;
+            const raw = await cr.text();
+            const text = parseCaptionText(raw);
+            if (text && text.length > 20) {
+              return { text, lang: chosen.language_code || "?", asr: chosen.kind === "asr" || /auto/i.test(chosen.label || "") };
+            }
+          } catch {}
+        }
+        throw new Error("Invidious caption instances unavailable");
+      }
+
+      // Fetches the transcript of a YouTube video keyless: Invidious caption
+      // API first, then the public timedtext endpoint routed through the
+      // keyless extractors. Prefers manual Portuguese, then English, then ASR.
+      async function fetchYouTubeTranscript(videoId) {
+        const vid = encodeURIComponent(videoId);
+        try {
+          return await fetchInvidiousTranscript(vid);
+        } catch {}
+        const listXml = await keylessRawTextFetch("https://www.youtube.com/api/timedtext?type=list&v=" + vid);
+        const tracks = [];
+        const trackRe = /<track\b([^>]*)>/g;
+        let tm;
+        while ((tm = trackRe.exec(listXml)) !== null) {
+          const attrs = tm[1];
+          const langM = attrs.match(/lang_code="([^"]+)"/);
+          const kindM = attrs.match(/kind="([^"]+)"/);
+          if (langM) tracks.push({ lang: langM[1], asr: kindM ? kindM[1] === "asr" : false });
+        }
+
+        const candidates = [];
+        const push = (lang, asr) => {
+          const key = lang + "|" + (asr ? "asr" : "man");
+          if (!candidates.some((c) => c.key === key)) candidates.push({ lang, asr, key });
+        };
+        const manual = tracks.filter((t) => !t.asr);
+        const asr = tracks.filter((t) => t.asr);
+        const pick = (list, pref) => list.find((t) => pref.some((p) => t.lang === p || t.lang.indexOf(p + "-") === 0)) || list[0];
+        const prefLangs = ["pt", "en"];
+        const chosenManual = pick(manual, prefLangs);
+        const chosenAsr = pick(asr, prefLangs);
+        if (chosenManual) push(chosenManual.lang, false);
+        for (const p of prefLangs) push(p, false);
+        if (chosenAsr) push(chosenAsr.lang, true);
+        for (const p of prefLangs) push(p, true);
+
+        let lastErr = null;
+        for (const c of candidates) {
+          try {
+            const url = "https://www.youtube.com/api/timedtext?v=" + vid + "&lang=" + encodeURIComponent(c.lang) + (c.asr ? "&kind=asr" : "");
+            const xml = await keylessRawTextFetch(url);
+            const text = parseCaptionText(xml);
+            if (text && text.length > 20) return { text, lang: c.lang, asr: c.asr };
+          } catch (err) {
+            lastErr = err;
+          }
+        }
+        throw lastErr || new Error("No transcript available for this video.");
+      }
+
+      function persistYtTranscripts() {
+        writeStorage(STORAGE_KEY_YT_TRANSCRIPTS, state.ytTranscripts);
+      }
+
+      function buildTranscriptPanel(isPt) {
+        const panel = document.createElement("div");
+        panel.className = "transcript-panel";
+        panel.style.display = "none";
+        const head = document.createElement("div");
+        head.className = "transcript-panel-head";
+        const label = document.createElement("span");
+        label.className = "media-source-tag";
+        label.textContent = isPt ? "Transcrição do YouTube (keyless)" : "YouTube Transcript (keyless)";
+        const closeBtn = document.createElement("button");
+        closeBtn.type = "button";
+        closeBtn.className = "quiet-btn";
+        closeBtn.textContent = isPt ? "Fechar" : "Close";
+        closeBtn.addEventListener("click", () => { panel.style.display = "none"; });
+        head.appendChild(label);
+        head.appendChild(closeBtn);
+        const body = document.createElement("div");
+        body.className = "transcript-body";
+        panel.appendChild(head);
+        panel.appendChild(body);
+        return { panel, body, label };
+      }
+
+      function renderTranscriptInto(bodyEl, labelEl, videoId, isPt) {
+        const cached = state.ytTranscripts[videoId];
+        if (!cached || !cached.text) return false;
+        bodyEl.textContent = cached.text;
+        if (labelEl) {
+          labelEl.textContent = (isPt ? "Transcrição do YouTube (keyless)" : "YouTube Transcript (keyless)") +
+            " · " + cached.lang + (cached.asr ? " · ASR" : "") + " · " + new Date(cached.at).toLocaleString();
+        }
+        return true;
+      }
+
+      function wireTranscriptButton(btn, panel, body, label, videoId, isPt, statusEl) {
+        btn.addEventListener("click", async () => {
+          const cached = state.ytTranscripts[videoId];
+          if (cached && cached.text) {
+            renderTranscriptInto(body, label, videoId, isPt);
+            panel.style.display = panel.style.display === "none" ? "block" : "none";
+            return;
+          }
+          btn.disabled = true;
+          const original = btn.textContent;
+          btn.textContent = isPt ? "A obter transcrição..." : "Fetching transcript...";
+          if (statusEl) {
+            statusEl.textContent = isPt ? "A obter transcrição do YouTube..." : "Fetching YouTube transcript...";
+            statusEl.style.display = "block";
+          }
+          try {
+            const t = await fetchYouTubeTranscript(videoId);
+            state.ytTranscripts[videoId] = { text: t.text, lang: t.lang, asr: t.asr, at: new Date().toISOString() };
+            persistYtTranscripts();
+            renderTranscriptInto(body, label, videoId, isPt);
+            panel.style.display = "block";
+            if (statusEl) statusEl.textContent = isPt ? "Transcrição obtida (" + t.lang + (t.asr ? ", auto" : "") + ")." : "Transcript fetched (" + t.lang + (t.asr ? ", auto" : "") + ").";
+          } catch (err) {
+            const msg = (isPt ? "Sem transcrição disponível: " : "No transcript available: ") + (err && err.message ? err.message : "");
+            if (statusEl) {
+              statusEl.textContent = msg;
+              statusEl.style.display = "block";
+            } else {
+              body.textContent = msg;
+            }
+            panel.style.display = "block";
+          } finally {
+            btn.disabled = false;
+            btn.textContent = original;
+          }
+        });
+      }
+
+      // -----------------------------------------------------------------------
+      // Keyless Hugging Face Inference (STT / ASR + voice isolation)
+      // -----------------------------------------------------------------------
+      const HF_ROUTER_BASE = "https://router.huggingface.co/hf-inference/models/";
+
+      function hfSleep(ms) {
+        return new Promise((res) => setTimeout(res, ms));
+      }
+
+      // POSTs raw audio to a HF model. Retries while the model is loading
+      // (HTTP 503 with estimated_time). Returns parsed JSON.
+      async function hfInferAudioJson(modelId, blob, onStatus) {
+        const url = HF_ROUTER_BASE + modelId;
+        let lastErr = null;
+        for (let attempt = 0; attempt < 6; attempt++) {
+          try {
+            const r = await fetch(url, {
+              method: "POST",
+              headers: { "Content-Type": blob.type || "application/octet-stream" },
+              body: blob,
+            });
+            if (r.status === 503) {
+              const j = await r.json().catch(() => ({}));
+              const wait = Math.min(20000, 3000 * (attempt + 1));
+              if (onStatus) onStatus("Model '" + modelId + "' is loading on Hugging Face — retrying in " + Math.round(wait / 1000) + "s...");
+              await hfSleep(wait);
+              continue;
+            }
+            const j = await r.json().catch(() => null);
+            if (!r.ok) throw new Error((j && (j.error || j.detail)) || ("HTTP " + r.status));
+            return j;
+          } catch (err) {
+            lastErr = err;
+            if (attempt < 5) await hfSleep(2000);
+          }
+        }
+        throw lastErr || new Error("HF inference failed for " + modelId);
+      }
+
+      // inworld/voice-isolator returns enhanced audio bytes (not JSON).
+      async function hfVoiceIsolate(blob, onStatus) {
+        const url = HF_ROUTER_BASE + "inworld/voice-isolator";
+        let lastErr = null;
+        for (let attempt = 0; attempt < 6; attempt++) {
+          try {
+            const r = await fetch(url, {
+              method: "POST",
+              headers: { "Content-Type": blob.type || "application/octet-stream" },
+              body: blob,
+            });
+            if (r.status === 503) {
+              const wait = Math.min(20000, 3000 * (attempt + 1));
+              if (onStatus) onStatus("Voice isolator is loading on Hugging Face — retrying in " + Math.round(wait / 1000) + "s...");
+              await hfSleep(wait);
+              continue;
+            }
+            if (!r.ok) {
+              const t = await r.text().catch(() => "");
+              throw new Error("Voice isolator HTTP " + r.status + (t ? ": " + t.slice(0, 120) : ""));
+            }
+            const ab = await r.arrayBuffer();
+            if (ab.byteLength < 1000) throw new Error("Voice isolator returned empty audio");
+            return new Blob([ab], { type: "audio/wav" });
+          } catch (err) {
+            lastErr = err;
+            if (attempt < 5) await hfSleep(2000);
+          }
+        }
+        throw lastErr || new Error("Voice isolation failed");
+      }
+
+      // Normalizes the many ASR response shapes into displayable text.
+      function formatSttResult(j) {
+        if (!j) return "(empty response)";
+        if (typeof j.text === "string" && j.text.trim()) return j.text.trim();
+        if (Array.isArray(j) && j.length && typeof j[0].text === "string") return j.map((x) => x.text).join("").trim();
+        if (Array.isArray(j.segments)) {
+          return j.segments.map((s) => {
+            const spk = s.speaker || s.speaker_id || s.label || "";
+            const t0 = typeof s.start === "number" ? s.start.toFixed(1) : (s.start || "");
+            const t1 = typeof s.end === "number" ? s.end.toFixed(1) : (s.end || "");
+            return "[" + t0 + "s–" + t1 + "s" + (spk ? " " + spk : "") + "] " + (s.text || "");
+          }).join("\n");
+        }
+        if (typeof j.transcription === "string") return j.transcription.trim();
+        if (j.chunks && Array.isArray(j.chunks)) return j.chunks.map((c) => c.text || "").join("").trim();
+        return JSON.stringify(j, null, 2).slice(0, 4000);
       }
 
       function renderYouTubeOrStreamPlayer(containerEl, videoId, useDirectStream, toggleBtnEl, isPt) {
@@ -3607,6 +4041,7 @@
         let linksHtml = "";
         if (poem.videoId) {
           linksHtml += '<button type="button" class="quiet-btn is-gold" id="toggleDirectStreamBtn">' + (isPt ? "Alternar para Stream Direto na App" : "Switch to Direct In-App Stream") + '</button>';
+          linksHtml += '<button type="button" class="quiet-btn is-gold" id="fetchTranscriptBtn">' + (isPt ? "Transcrição do YouTube" : "Fetch YouTube Transcript") + '</button>';
         }
         linksHtml += links.map((lnk) =>
           '<a class="media-direct-link" href="' + safeExternalUrl(lnk.url) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(lnk.label) + ' &rarr;</a>'
@@ -3626,6 +4061,21 @@
           mediaContainer.style.display = "none";
           mediaContainer.innerHTML = "";
           externalBar.style.display = links.length ? "flex" : "none";
+        }
+
+        const transcriptPanel = document.getElementById("transcriptPanel");
+        const transcriptBody = document.getElementById("transcriptBody");
+        const transcriptLabel = document.getElementById("transcriptPanelLabel");
+        const transcriptStatus = document.getElementById("transcriptStatus");
+        transcriptPanel.style.display = "none";
+        transcriptStatus.style.display = "none";
+        transcriptStatus.textContent = "";
+        if (poem.videoId) {
+          const tBtn = document.getElementById("fetchTranscriptBtn");
+          if (tBtn) wireTranscriptButton(tBtn, transcriptPanel, transcriptBody, transcriptLabel, poem.videoId, isPt, transcriptStatus);
+          renderTranscriptInto(transcriptBody, transcriptLabel, poem.videoId, isPt);
+        } else {
+          transcriptBody.textContent = "";
         }
 
         const poemBodyEl = document.getElementById("poemBodyText");
@@ -3885,6 +4335,15 @@
           });
           actionsEl.appendChild(toggleBtn);
           renderYouTubeOrStreamPlayer(box, item.videoId, false, toggleBtn, isPt);
+          const tBtn = document.createElement("button");
+          tBtn.type = "button";
+          tBtn.className = "quiet-btn is-gold";
+          tBtn.textContent = isPt ? "Transcrição do YouTube" : "Fetch YouTube Transcript";
+          actionsEl.appendChild(tBtn);
+          const tp = buildTranscriptPanel(isPt);
+          frameWrap.appendChild(tp.panel);
+          wireTranscriptButton(tBtn, tp.panel, tp.body, tp.label, item.videoId, isPt, statusEl);
+          renderTranscriptInto(tp.body, tp.label, item.videoId, isPt);
           if (item.homeWorkId) {
             const openHome = document.createElement("button");
             openHome.type = "button";
@@ -4041,6 +4500,9 @@
           "Showing " + visible.length + " of " + filtered.length + " entries (" + langScopedTotal + " in scope)";
         document.getElementById("socialActiveTagNote").textContent =
           state.socialTag ? "Tag: #" + state.socialTag : "";
+        document.getElementById("socialSyncStatus").textContent = state.lastSocialSync
+          ? "Last live sync: " + new Date(state.lastSocialSync).toLocaleString()
+          : "Not synced live yet — posts shown are as of your current date-time";
 
         const feedEl = document.getElementById("socialCardsFeed");
         if (!filtered.length) {
@@ -4051,10 +4513,24 @@
 
         feedEl.innerHTML = visible.map((card) => {
           const saved = state.analyses[card.id];
+          const ocr = state.socialOcr[card.id];
           const isPt = card.lang === "PT";
           const isFormOpen = state.openSocialFormId === card.id;
           const badgeCls = card.platform === "tumblr" ? "is-tumblr" : (card.platform === "facebook" ? "is-facebook" : "");
           const showPanel = Boolean(saved) || isFormOpen;
+
+          let ocrHtml = "";
+          if (ocr) {
+            ocrHtml = '<div class="social-inline-analysis">' +
+              '<div class="user-analysis-meta">' +
+                '<div class="user-analysis-pills">' +
+                  '<span class="meta-tag-pill gold">' + (isPt ? "OCR da imagem" : "Image OCR") + " · " + escapeHtml(ocr.model || "ocr") + '</span>' +
+                  (ocr.at ? '<span class="meta-tag-pill">' + escapeHtml(new Date(ocr.at).toLocaleString()) + '</span>' : '') +
+                '</div>' +
+              '</div>' +
+              '<div class="user-analysis-notes" style="white-space:pre-wrap;">' + escapeHtml(ocr.text || "") + '</div>' +
+            '</div>';
+          }
 
           let analysisHtml = "";
           if (showPanel) {
@@ -4092,11 +4568,14 @@
               '</header>' +
               '<h3 class="social-card-title">' + escapeHtml(card.title) + '</h3>' +
               '<div class="social-card-verse">' + escapeHtml(card.verse) + '</div>' +
+              (card.imageUrl ? '<img class="social-card-thumb" src="' + safeExternalUrl(card.imageUrl) + '" loading="lazy" alt="' + escapeHtml(card.title) + '">' : '') +
               (card.tags?.length ? '<div class="social-card-tags">' + card.tags.map(t => '<button type="button" class="hashtag-chip" data-tag="' + escapeHtml(t) + '">#' + escapeHtml(t) + '</button>').join("") + '</div>' : '') +
+              ocrHtml +
               '<footer class="social-card-footer">' +
                 '<div class="social-footer-actions">' +
                   '<button type="button" class="quiet-btn ' + (isFavorite(card.id) ? "is-gold" : "") + '" data-star-social="' + escapeHtml(card.id) + '" title="' + (isFavorite(card.id) ? "Remove from Favorites" : "Add to Favorites") + '">' + (isFavorite(card.id) ? "&#9733;" : "&#9734;") + '</button>' +
                   '<button type="button" class="quiet-btn ' + ((saved || isFormOpen) ? "is-gold" : "") + '" data-toggle-social-analysis="' + escapeHtml(card.id) + '">' + (saved ? (isPt ? "Editar análise" : "Edit Analysis") : (isPt ? "+ Adicionar análise" : "+ Add Analysis")) + '</button>' +
+                  (card.imageUrl ? '<button type="button" class="quiet-btn ' + (ocr ? "is-gold" : "") + '" data-ocr-social="' + escapeHtml(card.id) + '">' + (isPt ? "OCR Imagem" : "OCR Image") + '</button>' : '') +
                   '<button type="button" class="quiet-btn" data-copy-social="' + escapeHtml(card.id) + '">' + (isPt ? "Copiar" : "Copy") + '</button>' +
                   '<button type="button" class="quiet-btn" data-share-social-ai="' + escapeHtml(card.id) + '">' + (isPt ? "Partilhar IA &nearr;" : "Share to AI &nearr;") + '</button>' +
                 '</div>' +
@@ -4122,9 +4601,10 @@
       async function fetchTumblrPostsKeyless(blogUrl, nameLabel, slug, lang) {
         const u = new URL(safeExternalUrl(blogUrl));
         const host = u.hostname;
+        const nowMs = getDateTime().now;
         let posts = [];
         try {
-          const apiRes = await fetch("https://" + host + "/api/read/json?num=10&debug=1");
+          const apiRes = await fetch("https://" + host + "/api/read/json?num=50&debug=1");
           if (apiRes.ok) {
             const rawTxt = await apiRes.text();
             const jsonStr = rawTxt.replace(/^var tumblr_api_read =\s*/, "").replace(/;\s*$/, "");
@@ -4133,12 +4613,19 @@
               const title = p["regular-title"] || p["quote-source"] || nameLabel + " #" + (idx + 1);
               const rawBody = p["regular-body"] || p["quote-text"] || p["photo-caption"] || "";
               const cleanBody = rawBody.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+              const ts = Number(p.timestamp || 0);
+              const photo = Array.isArray(p.photos) && p.photos[0]
+                ? ((p.photos[0]["original-size"] || p.photos[0].original_size || {}).url || "")
+                : "";
+              const imageUrl = p["photo-url-1280"] || p["photo-url-500"] || p["photo-url-250"] || photo || "";
               return {
                 id: "csoc-" + slug + "-" + (p.id || idx),
                 poet: nameLabel,
                 title: title.replace(/<[^>]+>/g, "").trim(),
                 book: host,
-                date: (p.date || "").slice(0, 16),
+                date: ts ? new Date(ts * 1000).toISOString().slice(0, 16).replace("T", " ") : (p.date || "").slice(0, 16),
+                timestamp: ts || 0,
+                imageUrl,
                 platform: "custom",
                 platformLabel: "Tumblr · " + nameLabel,
                 collections: [slug, "tumblr"],
@@ -4147,7 +4634,11 @@
                 verse: cleanBody.slice(0, 1400),
                 tags: Array.isArray(p.tags) ? p.tags.slice(0, 5) : [],
               };
-            }).filter((x) => x.verse.length > 10);
+            })
+              // Only keep posts that exist as of the user's current date-time
+              .filter((x) => !x.timestamp || x.timestamp * 1000 <= nowMs)
+              .filter((x) => x.verse.length > 10 || x.imageUrl)
+              .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
           }
         } catch {}
 
@@ -4159,7 +4650,7 @@
             poet: nameLabel,
             title: nameLabel + " — Excerpt " + (idx + 1),
             book: host,
-            date: new Date().toISOString().slice(0, 10),
+            date: getDateTime().date,
             platform: "custom",
             platformLabel: "Feed · " + nameLabel,
             collections: [slug],
@@ -4170,6 +4661,137 @@
           }));
         }
         return posts;
+      }
+
+      // Best-effort keyless discovery of the latest Instagram posts of a public
+      // profile via markdown extraction (post links + captions). Never throws.
+      async function fetchInstagramLatestKeyless(profileUrl, label) {
+        const md = await keylessMarkdownFetch(profileUrl);
+        const seen = new Set();
+        const posts = [];
+        const mdLinkRe = /\[([^\]]{3,300})\]\((https?:\/\/www\.instagram\.com\/p\/([A-Za-z0-9_-]+)\/?)\)/g;
+        const now = getDateTime();
+        let m;
+        while ((m = mdLinkRe.exec(md.markdown)) !== null) {
+          const code = m[3];
+          if (seen.has(code)) continue;
+          seen.add(code);
+          const caption = (m[1] || "").replace(/\s+/g, " ").trim();
+          posts.push({
+            id: "ig-live-" + code,
+            poet: label,
+            title: caption ? caption.slice(0, 90) : "Instagram post " + code,
+            book: label,
+            date: now.date,
+            timestamp: Math.floor(now.now / 1000),
+            imageUrl: "",
+            platform: "instagram",
+            platformLabel: "Instagram · " + label + " (live)",
+            collections: ["recentes", "instagram"],
+            lang: "PT",
+            url: "https://www.instagram.com/p/" + code + "/",
+            verse: caption ? caption.slice(0, 1400) : "Live-discovered Instagram post. Open the original for the full caption and image.",
+            tags: ["recentes", "live"],
+          });
+          if (posts.length >= 12) break;
+        }
+        return posts;
+      }
+
+      // Best-effort keyless discovery of the latest posts of a public Facebook
+      // (Meta) page via markdown extraction. Prioritized over Instagram because
+      // public Facebook pages are far more readable keyless; the Graph API itself
+      // requires tokens and is intentionally not used. Never throws.
+      async function fetchFacebookLatestKeyless(pageUrl, label) {
+        const md = await keylessMarkdownFetch(pageUrl);
+        const host = new URL(safeExternalUrl(pageUrl)).hostname.replace(/^www\./, "");
+        const seen = new Set();
+        const posts = [];
+        const mdLinkRe = new RegExp(
+          "\\[([^\\]]{3,300})\\]\\((https?:\\/\\/" + host.replace(/\./g, "\\.") + "\\/[^\\)\\s]*?\\/posts\\/([0-9]+)\\/?[^\\)\\s]*)\\)",
+          "g"
+        );
+        const now = getDateTime();
+        let m;
+        while ((m = mdLinkRe.exec(md.markdown)) !== null) {
+          const pid = m[3];
+          if (seen.has(pid)) continue;
+          seen.add(pid);
+          const caption = (m[1] || "").replace(/\s+/g, " ").trim();
+          posts.push({
+            id: "fb-live-" + pid,
+            poet: label,
+            title: caption ? caption.slice(0, 90) : "Facebook post " + pid,
+            book: label,
+            date: now.date,
+            timestamp: Math.floor(now.now / 1000),
+            imageUrl: "",
+            platform: "facebook",
+            platformLabel: "Facebook · " + label + " (live)",
+            collections: ["facebook", "recentes"],
+            lang: "PT",
+            url: "https://www.facebook.com/" + host.replace(/^www\./, "") + "/posts/" + pid,
+            verse: caption ? caption.slice(0, 1400) : "Live-discovered Facebook post. Open the original for the full text and media.",
+            tags: ["facebook", "recentes", "live"],
+          });
+          if (posts.length >= 12) break;
+        }
+        return posts;
+      }
+
+      // True live sync: re-fetches the default social pages + every custom feed
+      // and merges only posts dated up to the user's current date-time.
+      // Meta priority: Facebook page first, then Tumblr (keyless API), then Instagram.
+      async function syncLatestSocialPosts() {
+        const now = getDateTime();
+        let added = 0;
+
+        const mergeLive = (posts) => {
+          if (!posts.length) return 0;
+          let feed = state.customSocialFeeds.find((f) => f.slug === "live-latest");
+          if (!feed) {
+            feed = { slug: "live-latest", name: "Live Latest", url: "", lang: "all", items: [], syncedAt: now.iso };
+            state.customSocialFeeds.unshift(feed);
+          }
+          const existing = new Set((feed.items || []).map((p) => p.id));
+          const fresh = posts.filter((p) => !existing.has(p.id));
+          if (fresh.length) feed.items = [...fresh, ...(feed.items || [])];
+          feed.syncedAt = now.iso;
+          return fresh.length;
+        };
+
+        try {
+          const posts = await fetchFacebookLatestKeyless("https://www.facebook.com/o.poema.ensina.a.cair", "@o.poema.ensina.a.cair");
+          added += mergeLive(posts);
+        } catch {}
+        try {
+          const posts = await fetchTumblrPostsKeyless("https://havingapoemwithyou.tumblr.com", "havingapoemwithyou", "tumblr", "ENG");
+          added += mergeLive(posts);
+        } catch {}
+        try {
+          const posts = await fetchInstagramLatestKeyless("https://www.instagram.com/opoemaensinaacair", "@opoemaensinaacair");
+          added += mergeLive(posts);
+        } catch {}
+        for (const f of state.customSocialFeeds) {
+          if (f.slug === "live-latest" || !f.url) continue;
+          try {
+            const posts = await fetchTumblrPostsKeyless(f.url, f.name, f.slug, f.lang);
+            const existing = new Set((f.items || []).map((p) => p.id));
+            const fresh = posts.filter((p) => !existing.has(p.id));
+            if (fresh.length) {
+              f.items = [...fresh, ...(f.items || [])];
+              f.syncedAt = now.iso;
+              added += fresh.length;
+            }
+          } catch {}
+        }
+
+        state.lastSocialSync = now.iso;
+        writeStorage(STORAGE_KEY_CUSTOM_SOCIAL, state.customSocialFeeds);
+        writeStorage(STORAGE_KEY_SOCIAL_SYNC, state.lastSocialSync);
+        updateBadges();
+        renderSocialFeed();
+        return { added, at: now };
       }
 
       async function fetchMoreForChannelOrPoet(filterOrWork) {
@@ -4884,6 +5506,10 @@
           renderStreamingTab();
         } else if (tab === "social") {
           renderSocialFeed();
+          if (!state.lastSocialSync) {
+            // First visit: true-fetch the latest posts as of the user's current date-time
+            syncLatestSocialPosts().catch(() => {});
+          }
         } else if (tab === "lab") {
           renderMcpGrid();
           updateBunDesktopStatus();
@@ -5108,6 +5734,10 @@
         syncSingleDailyPoem(state.activeHomeId, true);
       });
 
+      document.getElementById("closeTranscriptBtn").addEventListener("click", () => {
+        document.getElementById("transcriptPanel").style.display = "none";
+      });
+
       document.getElementById("mediaLinksGroup").addEventListener("click", (e) => {
         const toggleBtn = e.target.closest("#toggleDirectStreamBtn");
         if (!toggleBtn) return;
@@ -5269,6 +5899,22 @@
         }
       });
 
+      document.getElementById("syncSocialLiveBtn").addEventListener("click", async () => {
+        const btn = document.getElementById("syncSocialLiveBtn");
+        const statusEl = document.getElementById("socialSyncStatus");
+        btn.disabled = true;
+        statusEl.textContent = "Syncing latest posts live (Facebook → Tumblr → Instagram)...";
+        try {
+          const res = await syncLatestSocialPosts();
+          statusEl.textContent = "Live sync at " + res.at.locale + " — " + res.added + " new post(s) as of now";
+          showToast("Live sync: " + res.added + " new post(s)");
+        } catch (err) {
+          statusEl.textContent = "Live sync note: " + (err?.message || "offline");
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
       document.getElementById("socialLoadMoreChannelBtn").addEventListener("click", async () => {
         const targetFeed = state.customSocialFeeds.find((f) => f.slug === state.socialCol);
         const url = targetFeed ? targetFeed.url : "https://havingapoemwithyou.tumblr.com";
@@ -5360,6 +6006,34 @@
         if (shareBtn) {
           const c = getAllSocialPoems().find((x) => x.id === shareBtn.dataset.shareSocialAi);
           if (c) openAiDrawer(c);
+          return;
+        }
+
+        const ocrBtn = e.target.closest("[data-ocr-social]");
+        if (ocrBtn) {
+          const id = ocrBtn.dataset.ocrSocial;
+          const c = getAllSocialPoems().find((x) => x.id === id);
+          if (!c) return;
+          if (!c.imageUrl) { showToast("This post has no image URL to OCR"); return; }
+          ocrBtn.disabled = true;
+          ocrBtn.textContent = "OCR…";
+          try {
+            const file = await loadImageFileFromUrl(c.imageUrl);
+            const res = await runOcrOnFile(file, "indra");
+            state.socialOcr[id] = {
+              text: res.text || "(No readable text detected in image)",
+              model: res.model,
+              at: getDateTime().iso,
+              imageUrl: c.imageUrl,
+            };
+            persistSocialOcr();
+            showToast("OCR extracted " + res.text.length + " chars (" + res.model + ")");
+          } catch (err) {
+            showToast("OCR note: " + (err?.message || "failed"));
+          } finally {
+            renderSocialFeed();
+          }
+          return;
         }
       });
 
@@ -6003,6 +6677,75 @@
         return cw;
       }
 
+      // Load a remote post image into a File the OCR pipeline can consume.
+      // Tries a direct CORS fetch first (Tumblr/Instagram/Facebook CDNs send
+      // Access-Control-Allow-Origin), then falls back to <img crossOrigin> + canvas.
+      async function loadImageFileFromUrl(url) {
+        const safe = safeExternalUrl(url);
+        if (safe === "#") throw new Error("Invalid image URL");
+        try {
+          const r = await fetch(safe, { mode: "cors" });
+          if (r.ok) {
+            const blob = await r.blob();
+            if (blob && blob.size > 0) {
+              const type = /^image\//.test(blob.type) ? blob.type : "image/jpeg";
+              const ext = type.split("/")[1] || "jpg";
+              return new File([blob], "post-image." + ext, { type });
+            }
+          }
+        } catch {}
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        await new Promise((resolve, reject) => {
+          img.onload = resolve;
+          img.onerror = () => reject(new Error("Could not load image (CORS blocked)"));
+          img.src = safe;
+        });
+        const canvas = document.createElement("canvas");
+        canvas.width = img.naturalWidth || img.width;
+        canvas.height = img.naturalHeight || img.height;
+        const ctx = canvas.getContext("2d", { willReadFrequently: true });
+        ctx.drawImage(img, 0, 0);
+        let blob = null;
+        try {
+          blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+        } catch {
+          throw new Error("Could not read image pixels (CORS blocked)");
+        }
+        if (!blob) throw new Error("Could not decode image pixels (CORS blocked)");
+        return new File([blob], "post-image.png", { type: "image/png" });
+      }
+
+      // Shared in-browser OCR dispatch: indra-ocr (ONNX) primary with automatic
+      // Tesseract.js WASM fallback when indra fails or finds no readable text.
+      async function runOcrOnFile(file, mode) {
+        const useMode = mode || (document.getElementById("pipeOcrModelSelect")?.value) || "indra";
+        if (useMode === "indra") {
+          try {
+            const txt = await runIndraOcr(file);
+            if (txt && txt.trim()) return { text: txt, model: "indra-ocr" };
+          } catch {}
+        }
+        updateProgressUi("ocr", 10, "Loading Tesseract.js WASM (eng + por fallback)...");
+        const createWorker = await resolveTesseractCreateWorker();
+        const worker = await createWorker("eng+por", 1, {
+          workerBlobURL: true,
+          logger: (m) => {
+            if (typeof m.progress === "number") {
+              updateProgressUi("ocr", m.progress * 100, (m.status || "recognizing") + " — " + Math.round(m.progress * 100) + "%");
+            }
+          },
+        });
+        try {
+          const ret = await worker.recognize(file);
+          const txt = (ret?.data?.text || "").trim();
+          updateProgressUi("ocr", 100, "Done (Tesseract.js WASM)");
+          return { text: txt, model: "tesseract.js" };
+        } finally {
+          await worker.terminate();
+        }
+      }
+
       document.getElementById("pipeOcrRunBtn").addEventListener("click", async () => {
         const file = document.getElementById("pipeOcrFile").files?.[0];
         const mode = document.getElementById("pipeOcrModelSelect").value;
@@ -6011,34 +6754,42 @@
         out.style.display = "block";
         out.textContent = "";
         try {
-          if (mode === "indra") {
-            const txt = await runIndraOcr(file);
-            out.textContent = txt || "(No readable lines detected)";
-            if (txt) document.getElementById("pipeContextBox").value = txt;
-            return;
-          }
-          updateProgressUi("ocr", 10, "Loading Tesseract.js WASM (eng + por fallback)...");
-          const createWorker = await resolveTesseractCreateWorker();
-          const worker = await createWorker("eng+por", 1, {
-            workerBlobURL: true,
-            logger: (m) => {
-              if (typeof m.progress === "number") {
-                updateProgressUi("ocr", m.progress * 100, (m.status || "recognizing") + " — " + Math.round(m.progress * 100) + "%");
-              }
-            },
-          });
-          try {
-            const ret = await worker.recognize(file);
-            const txt = (ret?.data?.text || "").trim();
-            out.textContent = txt;
-            document.getElementById("pipeContextBox").value = txt;
-            updateProgressUi("ocr", 100, "Done (Tesseract.js WASM)");
-          } finally {
-            await worker.terminate();
-          }
+          const res = await runOcrOnFile(file, mode);
+          out.textContent = res.text || "(No readable lines detected)";
+          if (res.text) document.getElementById("pipeContextBox").value = res.text;
         } catch (err) {
           out.textContent = "In-browser OCR error: " + (err?.message || String(err));
           updateProgressUi("ocr", 0, "OCR run failed");
+        }
+      });
+
+      // Step 4: STT / ASR — keyless Hugging Face backend (+ optional voice isolation)
+      document.getElementById("pipeSttRunBtn").addEventListener("click", async () => {
+        const file = document.getElementById("pipeSttFile").files?.[0];
+        const modelId = document.getElementById("pipeSttModelSelect").value;
+        const enhance = document.getElementById("pipeSttEnhance").checked;
+        const out = document.getElementById("pipeSttOut");
+        if (!file) { showToast("Choose an audio file first"); return; }
+        out.style.display = "block";
+        out.textContent = "";
+        const onStatus = (msg) => updateProgressUi("stt", 30, msg);
+        try {
+          let blob = file;
+          if (enhance) {
+            updateProgressUi("stt", 10, "Speech enhancement (inworld/voice-isolator)...");
+            blob = await hfVoiceIsolate(file, onStatus);
+            updateProgressUi("stt", 40, "Enhanced audio ready — transcribing...");
+          } else {
+            updateProgressUi("stt", 20, "Transcribing with " + modelId + "...");
+          }
+          const j = await hfInferAudioJson(modelId, blob, onStatus);
+          const text = formatSttResult(j);
+          out.textContent = text || "(No speech detected)";
+          if (text) document.getElementById("pipeContextBox").value = text;
+          updateProgressUi("stt", 100, "STT done (" + modelId + ")");
+        } catch (err) {
+          out.textContent = "STT error: " + (err?.message || String(err));
+          updateProgressUi("stt", 0, "STT run failed");
         }
       });
 
