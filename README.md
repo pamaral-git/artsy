@@ -4,7 +4,8 @@ Artsy is a single-file web app `.html` that acts as your out of the box personal
 
 ## Quick-start
 - 🌐 Start by Simply Interacting with [`index.html`](https://pamaral-git.github.io/artsy/), *or*;
-- 🧭 Download [Artsy](https://github.com/pamaral-git/artsy/archive/refs/heads/main.zip) and open the `index.html` in any browser.
+- 🧭 Download [Artsy](https://github.com/pamaral-git/artsy/archive/refs/heads/main.zip) and open the `index.html` in any browser;
+- 👀 Convert your Books to EPUB with [OCR](https://github.com/pamaral-git/ai-os/blob/main/Scripts/alexandria.py) and [Guide](https://pamaral-git.github.io/ai-os/Docs/Literature-OCR.html).
 
 *Everything always stays on your Browser Local Storage (except when you use External Discovery APIs).*
 
